@@ -24,9 +24,12 @@ jobs:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - name: Get KONG
+        env:
+          KONG_BRANCH: ${{ inputs.kong-branch }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [[ -n "${{ inputs.kong-branch }}" && ${{ github.event_name }} == "workflow_dispatch" ]]; then
-              git clone -b ${{ inputs.kong-branch }} https://oauth2:$repo_pat@github.com/statsig-io/kong.git .
+          if [[ -n "$KONG_BRANCH" && "$EVENT_NAME" == "workflow_dispatch" ]]; then
+              git clone -b "$KONG_BRANCH" https://oauth2:$repo_pat@github.com/statsig-io/kong.git .
           else
               git clone https://oauth2:$repo_pat@github.com/statsig-io/kong.git .
           fi
