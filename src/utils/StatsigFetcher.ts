@@ -17,6 +17,7 @@ import { getSDKType, getSDKVersion } from './core';
 import Dispatcher from './Dispatcher';
 import { getEncodedBody } from './getEncodedBody';
 import { djb2Hash } from './Hashing';
+import { redactText } from './redactSecrets';
 import safeFetch from './safeFetch';
 import { StatsigContext } from './StatsigContext';
 
@@ -94,12 +95,18 @@ export default class StatsigFetcher {
           return res;
         }
         this.outputLogger?.warn(
-          `Failed to download config specs from ${this.apiForDownloadConfigSpecs}, status code: ${res.status}. Falling back to Statsig API.`,
+          redactText(
+            `Failed to download config specs from ${this.apiForDownloadConfigSpecs}, status code: ${res.status}. Falling back to Statsig API.`,
+            this.sdkKey,
+          ),
         );
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         this.outputLogger?.warn(
-          `Error downloading config specs from: ${message}. Falling back to Statsig API.`,
+          redactText(
+            `Error downloading config specs from: ${message}. Falling back to Statsig API.`,
+            this.sdkKey,
+          ),
         );
       }
 
@@ -123,11 +130,16 @@ export default class StatsigFetcher {
           return res;
         }
         this.outputLogger?.warn(
-          `Failed to download ID lists from ${this.apiForGetIdLists}, status code: ${res.status}. Falling back to Statsig API.`,
+          redactText(
+            `Failed to download ID lists from ${this.apiForGetIdLists}, status code: ${res.status}. Falling back to Statsig API.`,
+            this.sdkKey,
+          ),
         );
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        this.outputLogger?.warn(`Error getting id lists from: ${message}`);
+        this.outputLogger?.warn(
+          redactText(`Error getting id lists from: ${message}`, this.sdkKey),
+        );
       }
 
       // Fallback to Statsig API

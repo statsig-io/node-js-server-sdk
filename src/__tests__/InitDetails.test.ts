@@ -8,6 +8,7 @@ import {
   getDataAdapterKey,
 } from '../interfaces/IDataAdapter';
 import Statsig from '../index';
+import OutputLogger from '../OutputLogger';
 import StatsigInstanceUtils from '../StatsigInstanceUtils';
 import TestDataAdapter from './TestDataAdapter';
 import SpecStore from '../SpecStore';
@@ -125,6 +126,31 @@ describe('InitDetails', () => {
     expect(res.source).toBeUndefined();
     expect(res.duration).toEqual(expect.any(Number));
   });
+
+  it.each([true, false])(
+    'cleans default ID-list logs with adapter fallback %s',
+    async (withAdapter) => {
+      const logger = jest.spyOn(OutputLogger.getLogger(), 'error').mockImplementation(() => undefined);
+      const network = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: () => Promise.resolve(CONFIG_SPEC_RESPONSE),
+        json: () => Promise.reject(new Error('lookup ' + sdkKey)),
+      });
+      try {
+        await Statsig.initialize(sdkKey, {
+          dataAdapter: withAdapter ? new TestDataAdapter() : undefined,
+          initStrategyForIDLists: 'await',
+          networkOverrideFunc: network,
+        });
+        const output = logger.mock.calls.map(([message]) => String(message)).join();
+        expect(output).toContain('lookup [REDACTED]');
+        expect(output).not.toContain(sdkKey);
+      } finally {
+        logger.mockRestore();
+      }
+    },
+  );
 
   it('Data Adapter - success', async () => {
     const dataAdapter = new TestDataAdapter();

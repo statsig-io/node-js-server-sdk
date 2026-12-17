@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LoggerInterface } from './StatsigOptions';
+import { redactText } from './utils/redactSecrets';
 
 let _logger: LoggerInterface = { ...console, logLevel: 'warn' };
 let _sdkKey: string | null = null;
@@ -56,18 +57,17 @@ export default abstract class OutputLogger {
   }
 
   static sanitizeError(message: any): any {
-    if (_sdkKey === null) {
-      return message;
-    }
-    try {
-      if (typeof message === 'string') {
-        return message.replace(new RegExp(_sdkKey, 'g'), '******');
-      } else if (message instanceof Error) {
-        return message.toString().replace(new RegExp(_sdkKey, 'g'), '******');
+    if (message instanceof Error) {
+      if (_sdkKey === null) return message;
+      try {
+        const text = message.toString();
+        return typeof text === 'string'
+          ? redactText(text, _sdkKey)
+          : '[REDACTED]';
+      } catch {
+        return '[REDACTED]';
       }
-    } catch (_e) {
-      // ignore
     }
-    return message;
+    return typeof message === 'string' ? redactText(message, _sdkKey) : message;
   }
 }

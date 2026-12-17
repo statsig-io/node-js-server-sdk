@@ -26,6 +26,7 @@ import {
 import { poll } from './utils/core';
 import { sha256HashBase64 } from './utils/Hashing';
 import IDListUtil, { IDList } from './utils/IDListUtil';
+import { redactText } from './utils/redactSecrets';
 import safeFetch from './utils/safeFetch';
 import { InitializeContext } from './utils/StatsigContext';
 import StatsigFetcher from './utils/StatsigFetcher';
@@ -268,29 +269,35 @@ export default class SpecStore {
 
     if (this.initStrategyForIDLists === 'lazy') {
       setTimeout(async () => {
-        await this._initIDLists();
+        await this._initIDLists(ctx.sdkKey);
       }, 0);
     } else if (this.initStrategyForIDLists !== 'none') {
-      await this._initIDLists();
+      await this._initIDLists(ctx.sdkKey);
     }
 
     this.pollForUpdates();
     this.initialized = true;
   }
 
-  private async _initIDLists(): Promise<void> {
-    const { error } = this.dataAdapter
+  private async _initIDLists(sdkKey: string): Promise<void> {
+    let { error } = this.dataAdapter
       ? await this.syncIdListsFromDataAdapter()
       : await this.syncIdListsFromNetwork();
+    if (error && this.dataAdapter) {
+      ({ error } = await this.syncIdListsFromNetwork());
+    }
     if (error) {
-      if (this.dataAdapter) {
-        const { error } = await this.syncIdListsFromNetwork();
-        if (error) {
-          OutputLogger.error(new StatsigInitializeIDListsError(error));
+      // Overrides can reject with arbitrary values or a throwing message getter.
+      let message = '[REDACTED]';
+      try {
+        const detail = typeof error === 'string' ? error : error.message;
+        if (typeof detail === 'string') {
+          message = redactText(detail, sdkKey);
         }
-      } else {
-        OutputLogger.error(new StatsigInitializeIDListsError(error));
+      } catch {
+        // Logging an ID-list failure must not interrupt initialization.
       }
+      OutputLogger.error(new StatsigInitializeIDListsError(new Error(message)));
     }
   }
 
