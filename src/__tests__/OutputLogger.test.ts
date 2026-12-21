@@ -6,6 +6,7 @@ import {
   StatsigInitializeIDListsError,
 } from '../Errors';
 import LogEvent from '../LogEvent';
+import OutputLogger from '../OutputLogger';
 import StatsigInstanceUtils from '../StatsigInstanceUtils';
 import { LoggerInterface } from '../StatsigOptions';
 import StatsigTestUtils from './StatsigTestUtils';
@@ -13,6 +14,12 @@ import StatsigTestUtils from './StatsigTestUtils';
 const logLevels = ['none', 'error'] as const;
 describe('Output Logger Interface', () => {
   afterEach(() => StatsigInstanceUtils.setInstance(null));
+
+  it('keeps unreadable adapter errors from breaking debug logging', () => {
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    expect(OutputLogger.sanitizeError(proxy)).toBe('[REDACTED]');
+  });
 
   const config = JSON.stringify({
     time: 12345,

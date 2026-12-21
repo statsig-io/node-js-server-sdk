@@ -57,17 +57,20 @@ export default abstract class OutputLogger {
   }
 
   static sanitizeError(message: any): any {
-    if (message instanceof Error) {
-      if (_sdkKey === null) return message;
-      try {
+    try {
+      if (message instanceof Error) {
+        if (_sdkKey === null) return message;
         const text = message.toString();
         return typeof text === 'string'
           ? redactText(text, _sdkKey)
           : '[REDACTED]';
-      } catch {
-        return '[REDACTED]';
       }
+      return typeof message === 'string'
+        ? redactText(message, _sdkKey)
+        : message;
+    } catch {
+      // Even checking instanceof can throw for an unreadable adapter error.
+      return '[REDACTED]';
     }
-    return typeof message === 'string' ? redactText(message, _sdkKey) : message;
   }
 }
