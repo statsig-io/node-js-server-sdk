@@ -9,10 +9,13 @@ on:
 
 jobs:
   run:
-    if: startsWith(github.head_ref, 'releases/') || github.event_name == 'release'
+    # Keep private tag creation and mirroring. Stage 6.5.4 manually on npm.
+    if: >-
+      startsWith(github.head_ref, 'releases/') ||
+      (github.event_name == 'release' && github.event.release.tag_name != '6.5.4')
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
       - uses: statsig-io/statsig-publish-sdk-action@04d21a10fb5692b28d19a4b974ea323ddd3d92bf # v2.0.1
         with:
           kong-private-key: ${{ secrets.KONG_GH_APP_PRIVATE_KEY }}
-          npm-token: ${{ secrets.NPM_AUTOMATION_KEY }}
+          npm-token: ${{ github.event_name == 'release' && secrets.NPM_AUTOMATION_KEY || '' }}
